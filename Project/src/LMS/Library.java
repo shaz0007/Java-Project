@@ -543,6 +543,9 @@ public class Library {
         
         if(librarian!=null)
         {
+            System.out.println("DEBUG → Librarian ID in memory: " + librarian.getID());
+System.out.println("DEBUG → Librarian Password in memory: " + librarian.getPassword());
+
             if (librarian.getID() == id && librarian.getPassword().equals(password))
             {
                 System.out.println("\nLogin Successful");
@@ -596,21 +599,38 @@ public class Library {
     
     // Making Connection With Database    
     public Connection makeConnection()
-    {        
-        try
-        {
-            String host = "jdbc:derby://localhost:1527/LMS";
-            String uName = "haris";
-            String uPass= "123";
-            Connection con = DriverManager.getConnection( host, uName, uPass );
-            return con;
-        }
-        catch ( SQLException err ) 
-        {
-            System.out.println( err.getMessage( ) );
-            return null;
-        }   
+{        
+    try
+    {
+        // ✅ Load Derby network client driver explicitly
+        Class.forName("org.apache.derby.client.ClientAutoloadedDriver");
+
+        String host = "jdbc:derby://localhost:1527/LMS";
+        String uName = "haris";
+        String uPass = "123";
+
+        // Establish connection
+        Connection con = DriverManager.getConnection(host, uName, uPass);
+
+        // ✅ Force schema context to LIBRARY (where your tables exist)
+        con.setSchema("LIBRARY");
+
+        System.out.println("Connected to Derby database using schema: " + con.getSchema());
+        return con;
     }
+    catch (ClassNotFoundException e)
+    {
+        System.out.println("Derby client driver not found: " + e.getMessage());
+        return null;
+    }
+    catch (SQLException err)
+    {
+        System.out.println("SQL Error: " + err.getMessage());
+        return null;
+    }   
+}
+
+
     
     
     // Loading all info in code via Database.
@@ -654,57 +674,63 @@ public class Library {
             
             /* ----Populating Clerks----*/
            
-            SQL="SELECT ID,PNAME,ADDRESS,PASSWORD,PHONE_NO,SALARY,DESK_NO FROM PERSON INNER JOIN CLERK ON ID=C_ID INNER JOIN STAFF ON S_ID=C_ID";
-            
-            rs=stmt.executeQuery(SQL);
-                      
-            if(!rs.next())
-            {
-               System.out.println("No clerks Found in Library"); 
-            }
-            else
-            {
-                do
-                {
-                    int id=rs.getInt("ID");
-                    String cname=rs.getString("PNAME");
-                    String adrs=rs.getString("ADDRESS"); 
-                    int phn=rs.getInt("PHONE_NO");
-                    double sal=rs.getDouble("SALARY");
-                    int desk=rs.getInt("DESK_NO");
-                    Clerk c = new Clerk(id,cname,adrs,phn,sal,desk);
-                    
-                    addClerk(c);
-                }
-                while(rs.next());
-                                
-            }
+            /*-----Populating Librarian---*/
+SQL = "SELECT ID,PNAME,ADDRESS,PASSWORD,PHONE_NO,SALARY,OFFICE_NO " +
+      "FROM PERSON " +
+      "INNER JOIN LIBRARIAN ON ID=L_ID " +
+      "INNER JOIN STAFF ON S_ID=L_ID";
+
+rs = stmt.executeQuery(SQL);
+if (!rs.next()) {
+    System.out.println("No Librarian Found in Library");
+} else {
+    do {
+        int id = rs.getInt("ID");
+        String lname = rs.getString("PNAME");
+        String adrs = rs.getString("ADDRESS");
+        String pwd = rs.getString("PASSWORD");  // ✅ read password from DB
+        int phn = rs.getInt("PHONE_NO");
+        double sal = rs.getDouble("SALARY");
+        int off = rs.getInt("OFFICE_NO");
+
+        Librarian l = new Librarian(id, lname, adrs, phn, sal, off);
+        l.setPassword(pwd);  // ✅ fix: inject DB password into librarian object
+
+        Librarian.addLibrarian(l);
+        librarian = l; // ✅ attach to library singleton
+
+        System.out.println("✅ Loaded librarian: " + lname + " (ID: " + id + ", Pass: " + pwd + ")");
+    } while (rs.next());
+}
+
             
             /*-----Populating Librarian---*/
-            SQL="SELECT ID,PNAME,ADDRESS,PASSWORD,PHONE_NO,SALARY,OFFICE_NO FROM PERSON INNER JOIN LIBRARIAN ON ID=L_ID INNER JOIN STAFF ON S_ID=L_ID";
-            
-            rs=stmt.executeQuery(SQL);
-            if(!rs.next())
-            {
-               System.out.println("No Librarian Found in Library"); 
-            }
-            else
-            {
-                do
-                {
-                    int id=rs.getInt("ID");
-                    String lname=rs.getString("PNAME");
-                    String adrs=rs.getString("ADDRESS"); 
-                    int phn=rs.getInt("PHONE_NO");
-                    double sal=rs.getDouble("SALARY");
-                    int off=rs.getInt("OFFICE_NO");
-                    Librarian l= new Librarian(id,lname,adrs,phn,sal,off);
+            /*-----Populating Librarian---*/
+SQL = "SELECT ID,PNAME,ADDRESS,PASSWORD,PHONE_NO,SALARY,OFFICE_NO " +
+      "FROM PERSON " +
+      "INNER JOIN LIBRARIAN ON ID=L_ID " +
+      "INNER JOIN STAFF ON S_ID=L_ID";
 
-                    Librarian.addLibrarian(l);
-                    
-                }while(rs.next());
-           
-            }
+rs = stmt.executeQuery(SQL);
+if (!rs.next()) {
+    System.out.println("No Librarian Found in Library");
+} else {
+    do {
+        int id = rs.getInt("ID");
+        String lname = rs.getString("PNAME");
+        String adrs = rs.getString("ADDRESS");
+        int phn = rs.getInt("PHONE_NO");
+        double sal = rs.getDouble("SALARY");
+        int off = rs.getInt("OFFICE_NO");
+
+        Librarian l = new Librarian(id, lname, adrs, phn, sal, off);
+        Librarian.addLibrarian(l);
+        librarian = l; // ✅ crucial fix — links this librarian to the Library
+
+        System.out.println("✅ Loaded librarian: " + lname + " (ID: " + id + ")");
+    } while (rs.next());
+}
+
                                     
             /*---Populating Borrowers (partially)!!!!!!--------*/
             

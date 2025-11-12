@@ -473,9 +473,11 @@ public class Main
         lib.fillItBack(con);
         }
         catch(Exception e)
-        {
-            System.out.println("\nExiting...\n");
-        }   // System Closed!
+{
+    System.out.println("\nExiting due to error:\n");
+    e.printStackTrace();
+}
+
        
     }    // Main Closed
     

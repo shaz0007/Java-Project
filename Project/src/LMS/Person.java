@@ -87,5 +87,9 @@ public abstract class Person
     {
         currentIdNumber=n;
     }
+    public void setPassword(String password) {
+    this.password = password;
+}
+
    
 } // Person Class Closed
